@@ -1,0 +1,48 @@
+# Open WebUI (fork, branch mryan) - project aliases and functions
+# All commands defined here, sourced by .salias. Run 'help' to see them.
+# Service settings + secret: ~/.config/open-webui/env (not in the repo).
+
+# ── Environment ──
+set -gx PYTHON_VERSION '3.12'
+set -gx NODE_VERSION '22'
+set -gx OWUI_PORT 8893
+
+# ── Build Environment ──
+# Node 26 is the system default; the frontend wants <=22, so build through fnm.
+function __owui_node
+    fnm exec --using=$NODE_VERSION $argv
+end
+function install
+    test -d backend/.venv; or uv venv --python $PYTHON_VERSION backend/.venv; or return 1
+    VIRTUAL_ENV=$PWD/backend/.venv uv pip install -r backend/requirements.txt; or return 1
+    fnm install $NODE_VERSION; and __owui_node npm ci
+end
+function build
+    __owui_node npm run build
+end
+function update
+    set -l was_up 0
+    systemctl --user is-active --quiet open-webui; and set was_up 1
+    GITUPDATE_NO_RESTART=1 gitupdate; or return 1
+    install; or return 1
+    build; or return 1
+    if test $was_up -eq 1
+        systemctl --user restart open-webui; and echo "open-webui restarted"
+    end
+end
+
+# ── Help ──
+function help
+    clear
+    sed -e "s/PYTHON_VERSION/$PYTHON_VERSION/" -e "s/NODE_VERSION/$NODE_VERSION/" -e "s/OWUI_PORT/$OWUI_PORT/" ./.salias_help.txt
+end
+
+# ── Server (systemd open-webui.service) ──
+alias run='systemctl --user start open-webui && echo "starting on http://127.0.0.1:$OWUI_PORT - slogf to watch"'
+alias open='xdg-open http://127.0.0.1:$OWUI_PORT'
+alias sstart='systemctl --user start open-webui'
+alias sstop='systemctl --user stop open-webui'
+alias srestart='systemctl --user restart open-webui'
+alias sstatus='systemctl --user status open-webui --no-pager'
+alias slog='journalctl --user -u open-webui --no-pager -n 50'
+alias slogf='journalctl --user -u open-webui -f'

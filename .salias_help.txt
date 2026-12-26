@@ -1,0 +1,12 @@
+BUILD (Python PYTHON_VERSION, Node NODE_VERSION via fnm)
+  install           backend venv + requirements, frontend npm ci
+  build             build the frontend (into build/)
+  update            gitupdate, install, build, restart if it was running
+
+SERVER (open-webui.service, http://127.0.0.1:OWUI_PORT, models via gateway :8892)
+  run               start the service
+  open              open the UI in the default browser
+  sstart / sstop    start / stop the service
+  srestart          restart the service
+  sstatus           service status
+  slog / slogf      last 50 log lines / follow the log
